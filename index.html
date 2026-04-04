@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPR Rental Fleet Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Theme Definitions ─────────────────────────────────────────── */
+
+/* Theme 1: Dark Blue / Gold */
+[data-theme="midnight"] {
+  --bg: #0f1117;
+  --surface: #181c27;
+  --surface2: #1e2336;
+  --border: #2a3050;
+  --accent: #f0b429;
+  --accent-hover: #f5c842;
+  --accent-text: #0f1117;
+  --accent2: #3dd68c;
+  --danger: #f25c54;
+  --warn: #f0922b;
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --yard1: #60a5fa;
+  --yard2: #a78bfa;
+  --yard3: #34d399;
+  --yard4: #fbbf24;
+  --yard5: #f472b6;
+  --badge-in-bg: rgba(61,214,140,0.15);
+  --badge-in-text: #3dd68c;
+  --badge-out-bg: rgba(242,92,84,0.15);
+  --badge-service-bg: rgba(240,180,41,0.15);
+  --badge-service-text: #f0b429;
+  --badge-repair-bg: rgba(240,146,43,0.15);
+  --login-bg: #0a0c12;
+  --btn-ghost-hover-border: var(--accent);
+  --btn-ghost-hover-text: var(--accent);
+}
+
+/* Theme 2: Dark Red / Monochrome */
+[data-theme="ember"] {
+  --bg: #0d0d0d;
+  --surface: #1a1a1a;
+  --surface2: #252525;
+  --border: #3a3a3a;
+  --accent: #cc1f1f;
+  --accent-hover: #a51818;
+  --accent-text: #ffffff;
+  --accent2: #e8e8e8;
+  --danger: #ff3b3b;
+  --warn: #e05a1a;
+  --text: #f0f0f0;
+  --muted: #7a7a7a;
+  --yard1: #c0c0c0;
+  --yard2: #a0a0a0;
+  --yard3: #d8d8d8;
+  --yard4: #e0c060;
+  --yard5: #d4a0b8;
+  --badge-in-bg: rgba(61,214,140,0.15);
+  --badge-in-text: #3dd68c;
+  --badge-out-bg: rgba(242,92,84,0.15);
+  --badge-service-bg: rgba(240,180,41,0.15);
+  --badge-service-text: #f0b429;
+  --badge-repair-bg: rgba(240,146,43,0.15);
+  --login-bg: #080808;
+  --btn-ghost-hover-border: var(--accent);
+  --btn-ghost-hover-text: var(--accent);
+}
+
+/* Theme 3: Light / Clean */
+[data-theme="daylight"] {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface2: #f0f1f3;
+  --border: #d1d5db;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-text: #ffffff;
+  --accent2: #16a34a;
+  --danger: #dc2626;
+  --warn: #d97706;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --yard1: #2563eb;
+  --yard2: #7c3aed;
+  --yard3: #059669;
+  --yard4: #d97706;
+  --yard5: #db2777;
+  --badge-in-bg: rgba(22,163,74,0.12);
+  --badge-in-text: #16a34a;
+  --badge-out-bg: rgba(220,38,38,0.1);
+  --badge-service-bg: rgba(217,119,6,0.1);
+  --badge-service-text: #d97706;
+  --badge-repair-bg: rgba(217,119,6,0.1);
+  --login-bg: #e5e7eb;
+  --btn-ghost-hover-border: var(--accent);
+  --btn-ghost-hover-text: var(--accent);
+}
+
+/* ── Base Styles ───────────────────────────────────────────────── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* ── Login Screen ──────────────────────────────────────────────── */
+.login-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--login-bg);
+  padding: 20px;
+}
+
+.login-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px 36px;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+}
+
+.login-box .logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+}
+
+.login-box .logo span { color: var(--accent); }
+
+.login-subtitle {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 28px;
+}
+
+.login-box .form-group {
+  text-align: left;
+  margin-bottom: 16px;
+}
+
+.login-box input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.login-box input:focus { border-color: var(--accent); }
+
+.login-error {
+  color: var(--danger);
+  font-size: 12px;
+  margin-bottom: 12px;
+  min-height: 18px;
+}
+
+.login-box .btn-primary {
+  width: 100%;
+  padding: 11px;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+/* ── Header ────────────────────────────────────────────────────── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  transition: background 0.3s;
+}
+
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.logo span { color: var(--accent); }
+
+.header-right { display: flex; gap: 10px; align-items: center; }
+
+/* Theme switcher */
+.theme-switcher {
+  display: flex;
+  gap: 4px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.theme-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+
+.theme-btn:hover { transform: scale(1.1); }
+.theme-btn.active { border-color: var(--accent); box-shadow: 0 0 8px rgba(255,255,255,0.15); }
+
+.theme-btn[data-set="midnight"] { background: linear-gradient(135deg, #181c27, #f0b429); }
+.theme-btn[data-set="ember"] { background: linear-gradient(135deg, #1a1a1a, #cc1f1f); }
+.theme-btn[data-set="daylight"] { background: linear-gradient(135deg, #ffffff, #2563eb); }
+
+/* ── Buttons ───────────────────────────────────────────────────── */
+.btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+
+.btn-primary { background: var(--accent); color: var(--accent-text); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-ghost:hover { border-color: var(--btn-ghost-hover-border); color: var(--btn-ghost-hover-text); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { opacity: 0.85; }
+.btn-success { background: var(--accent2); color: #0f1117; }
+
+.main { padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+
+/* ── Stats Bar ─────────────────────────────────────────────────── */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.stat-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  font-family: 'DM Mono', monospace;
+}
+
+.stat-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-value.warn { color: var(--warn); }
+.stat-value.danger { color: var(--danger); }
+.stat-value.ok { color: var(--accent2); }
+
+/* ── Filters ───────────────────────────────────────────────────── */
+.filters {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 200px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+}
+
+.search-input:focus { border-color: var(--accent); }
+.search-input::placeholder { color: var(--muted); }
+
+select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+select:focus { border-color: var(--accent); }
+
+/* ── Table ─────────────────────────────────────────────────────── */
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+table { width: 100%; border-collapse: collapse; }
+thead { background: var(--surface2); }
+
+th {
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-weight: 500;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}
+
+th:hover { color: var(--accent); }
+
+td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(128,128,128,0.04); }
+
+.asset-name { font-weight: 600; font-size: 13px; }
+.asset-id { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* Status badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+.badge-out { background: var(--badge-out-bg); color: var(--danger); }
+.badge-out .badge-dot { background: var(--danger); }
+.badge-in { background: var(--badge-in-bg); color: var(--badge-in-text); }
+.badge-in .badge-dot { background: var(--badge-in-text); }
+.badge-service { background: var(--badge-service-bg); color: var(--badge-service-text); }
+.badge-service .badge-dot { background: var(--badge-service-text); }
+.badge-repair { background: var(--badge-repair-bg); color: var(--warn); }
+.badge-repair .badge-dot { background: var(--warn); }
+
+/* Yard pills */
+.yard-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'DM Mono', monospace;
+}
+
+.yard-1 { background: rgba(96,165,250,0.15); color: var(--yard1); }
+.yard-2 { background: rgba(167,139,250,0.15); color: var(--yard2); }
+.yard-3 { background: rgba(52,211,153,0.15); color: var(--yard3); }
+.yard-4 { background: rgba(251,191,36,0.15); color: var(--yard4); }
+.yard-5 { background: rgba(244,114,182,0.15); color: var(--yard5); }
+
+/* Days out */
+.days-out { font-family: 'DM Mono', monospace; font-size: 12px; }
+.days-ok { color: var(--accent2); }
+.days-warn { color: var(--warn); }
+.days-danger { color: var(--danger); }
+
+/* Service flag */
+.flag-service {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* Action buttons */
+.actions { display: flex; gap: 6px; }
+
+/* ── Modal ─────────────────────────────────────────────────────── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  margin-bottom: 20px;
+  color: var(--accent);
+}
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-full { grid-column: 1 / -1; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+
+label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+}
+
+input, textarea {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  width: 100%;
+}
+
+input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 70px; }
+
+.form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* ── Detail / History Panel ────────────────────────────────────── */
+.detail-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.detail-overlay.open { display: flex; }
+
+.detail-panel {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  width: 420px;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 24px;
+  animation: slideIn 0.2s ease;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(40px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.detail-panel h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.detail-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.detail-section h3 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 12px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.detail-row .lbl { color: var(--muted); }
+.detail-row .val { font-weight: 500; text-align: right; max-width: 55%; }
+
+.log-entry {
+  border-left: 2px solid var(--border);
+  padding: 8px 0 8px 14px;
+  margin-bottom: 12px;
+  position: relative;
+}
+
+.log-entry::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.log-date { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+.log-text { font-size: 12px; }
+
+.notes-box {
+  background: var(--surface2);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 50px;
+}
+
+.empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; }
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.checkbox-row input[type=checkbox] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+/* Loading spinner */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  color: var(--muted);
+  font-size: 14px;
+  gap: 10px;
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Responsive ────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .stats-bar { grid-template-columns: repeat(3, 1fr); }
+  .detail-panel { width: 100%; }
+  .form-grid { grid-template-columns: 1fr; }
+  th:nth-child(6), td:nth-child(6),
+  th:nth-child(7), td:nth-child(7) { display: none; }
+}
+
+@media (max-width: 600px) {
+  .stats-bar { grid-template-columns: repeat(2, 1fr); }
+  header { flex-wrap: wrap; gap: 10px; }
+  .header-right { width: 100%; justify-content: space-between; }
+  th:nth-child(5), td:nth-child(5) { display: none; }
+}
+</style>
+</head>
+<body data-theme="midnight">
+
+<!-- ═══ Login Screen ═══ -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="logo"><span>SPR</span>FLEET</div>
+    <div class="login-subtitle">Rental Fleet Tracker — Staff Login</div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="Enter username" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Enter password" autocomplete="off">
+    </div>
+    <div class="login-error" id="login-error"></div>
+    <button class="btn btn-primary" onclick="handleLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- ═══ Main App (hidden until login) ═══ -->
+<div id="app" style="display:none">
+
+<header>
+  <div class="logo"><span>SPR</span>FLEET</div>
+  <div class="header-right">
+    <div class="theme-switcher">
+      <button class="theme-btn active" data-set="midnight" onclick="setTheme('midnight')" title="Midnight"></button>
+      <button class="theme-btn" data-set="ember" onclick="setTheme('ember')" title="Ember"></button>
+      <button class="theme-btn" data-set="daylight" onclick="setTheme('daylight')" title="Daylight"></button>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="exportCSV()">Export CSV</button>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Add Asset</button>
+    <button class="btn btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">Total Assets</div>
+      <div class="stat-value" id="stat-total">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Currently Out</div>
+      <div class="stat-value danger" id="stat-out">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">In Yard</div>
+      <div class="stat-value ok" id="stat-in">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Needs Service</div>
+      <div class="stat-value warn" id="stat-service">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Overdue Returns</div>
+      <div class="stat-value danger" id="stat-overdue">—</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <input type="text" class="search-input" id="search" placeholder="Search assets, customers, job sites..." oninput="renderTable()">
+    <select id="filter-status" onchange="renderTable()">
+      <option value="">All Statuses</option>
+      <option value="Out">Out on Rental</option>
+      <option value="In">In Yard</option>
+      <option value="Service">In Service</option>
+      <option value="Repair">Repair</option>
+    </select>
+    <select id="filter-yard" onchange="renderTable()">
+      <option value="">All Yards</option>
+      <option value="Nanaimo">Nanaimo</option>
+      <option value="Port Alberni">Port Alberni</option>
+      <option value="Cumberland">Cumberland</option>
+      <option value="Cranbrook">Cranbrook</option>
+      <option value="Parksville">Parksville</option>
+    </select>
+    <select id="filter-type" onchange="renderTable()">
+      <option value="">All Types</option>
+    </select>
+    <label class="checkbox-row">
+      <input type="checkbox" id="filter-service" onchange="renderTable()">
+      Service due only
+    </label>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('name')">Asset</th>
+          <th onclick="sortBy('type')">Type</th>
+          <th onclick="sortBy('status')">Status</th>
+          <th onclick="sortBy('yard')">Yard</th>
+          <th onclick="sortBy('customer')">Customer / Job Site</th>
+          <th onclick="sortBy('daysOut')">Days Out</th>
+          <th>Service</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        <tr><td colspan="8"><div class="loading"><div class="spinner"></div> Loading assets...</div></td></tr>
+      </tbody>
+    </table>
+    <div class="empty-state" id="empty-state" style="display:none">
+      <div class="icon">📦</div>
+      <p>No assets found. Add your first rental asset above.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ Add/Edit Modal ═══ -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <h2 id="modal-title">Add Rental Asset</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Asset Name / Description</label>
+        <input type="text" id="f-name" placeholder="e.g. Arrow Board #3">
+      </div>
+      <div class="form-group">
+        <label>Asset ID / Tag #</label>
+        <input type="text" id="f-id" placeholder="e.g. AB-003">
+      </div>
+      <div class="form-group">
+        <label>Type / Category</label>
+        <input type="text" id="f-type" placeholder="e.g. Arrow Board, Attenuator...">
+      </div>
+      <div class="form-group">
+        <label>Home Yard</label>
+        <select id="f-yard">
+          <option>Nanaimo</option>
+          <option>Port Alberni</option>
+          <option>Cumberland</option>
+          <option>Cranbrook</option>
+          <option>Parksville</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="f-status" onchange="toggleRentalFields()">
+          <option value="In">In Yard</option>
+          <option value="Out">Out on Rental</option>
+          <option value="Service">In Service</option>
+          <option value="Repair">Repair</option>
+        </select>
+      </div>
+      <div class="form-group" id="rental-date-group">
+        <label>Date Sent Out</label>
+        <input type="date" id="f-out-date">
+      </div>
+      <div class="form-group form-full" id="rental-customer-group">
+        <label>Customer / Company</label>
+        <input type="text" id="f-customer" placeholder="Who rented it?">
+      </div>
+      <div class="form-group form-full" id="rental-site-group">
+        <label>Job Site / Location</label>
+        <input type="text" id="f-site" placeholder="Where is it deployed?">
+      </div>
+      <div class="form-group" id="rental-return-group">
+        <label>Expected Return Date</label>
+        <input type="date" id="f-return-date">
+      </div>
+      <div class="form-group">
+        <label>Service Due?</label>
+        <select id="f-service-due">
+          <option value="no">No</option>
+          <option value="yes">Yes — flag it</option>
+        </select>
+      </div>
+      <div class="form-group form-full">
+        <label>Notes</label>
+        <textarea id="f-notes" placeholder="Condition notes, issues, instructions..."></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAsset()">Save Asset</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Detail / History Panel ═══ -->
+<div class="detail-overlay" id="detail-overlay">
+  <div style="flex:1" onclick="closeModals()"></div>
+  <div class="detail-panel" id="detail-panel">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+      <div>
+        <div class="asset-id" id="dp-id"></div>
+        <h2 id="dp-name"></h2>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModals()">✕</button>
+    </div>
+    <div id="dp-badges" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"></div>
+
+    <div class="detail-section">
+      <h3>Details</h3>
+      <div id="dp-details"></div>
+    </div>
+
+    <div class="detail-section">
+      <h3>Notes</h3>
+      <div class="notes-box" id="dp-notes">—</div>
+    </div>
+
+    <div class="detail-section">
+      <h3>Activity Log</h3>
+      <div id="dp-log"></div>
+    </div>
+
+    <div class="detail-section">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="editAsset(currentDetail)">Edit</button>
+        <button class="btn btn-success btn-sm" onclick="quickReturn(currentDetail)">Mark Returned</button>
+        <button class="btn btn-sm" style="background:var(--warn);color:#0f1117" onclick="quickService(currentDetail)">Flag Service</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteAsset(currentDetail)">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Supabase Init ──────────────────────────────────────────────
+const SUPABASE_URL = 'https://hwxmxgqcvgbixcnsiosi.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_0uV4drBahYEsbtoixQ3Hmg_aYqI02BG';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── State ──────────────────────────────────────────────────────
+let assets = [];
+let editingId = null;
+let currentDetail = null;
+let sortField = 'name';
+let sortAsc = true;
+
+// ── Auth (faux) ────────────────────────────────────────────────
+function handleLogin() {
+  const user = document.getElementById('login-user').value.trim().toLowerCase();
+  const pass = document.getElementById('login-pass').value.trim();
+  if (user === 'spr' && pass === '1435') {
+    sessionStorage.setItem('spr_auth', '1');
+    showApp();
+  } else {
+    document.getElementById('login-error').textContent = 'Invalid username or password.';
+  }
+}
+
+function handleLogout() {
+  sessionStorage.removeItem('spr_auth');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-error').textContent = '';
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadAssets();
+}
+
+// Enter key on login
+document.getElementById('login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+document.getElementById('login-user').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('login-pass').focus(); });
+
+// ── Theme ──────────────────────────────────────────────────────
+function setTheme(name) {
+  document.body.setAttribute('data-theme', name);
+  localStorage.setItem('spr_theme', name);
+  document.querySelectorAll('.theme-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.set === name);
+  });
+}
+
+// Load saved theme
+const savedTheme = localStorage.getItem('spr_theme') || 'midnight';
+setTheme(savedTheme);
+
+// ── Supabase Data Operations ───────────────────────────────────
+async function loadAssets() {
+  const { data: dbAssets, error } = await sb
+    .from('assets')
+    .select('*')
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    console.error('Error loading assets:', error);
+    document.getElementById('table-body').innerHTML =
+      '<tr><td colspan="8"><div class="empty-state"><p>Error loading data. Check console.</p></div></td></tr>';
+    return;
+  }
+
+  // Load logs for all assets
+  const { data: logs } = await sb
+    .from('activity_log')
+    .select('*')
+    .order('created_at', { ascending: true });
+
+  // Map DB rows to app format
+  assets = (dbAssets || []).map(row => ({
+    id: row.id,
+    assetId: row.asset_id,
+    name: row.name,
+    type: row.type,
+    yard: row.yard,
+    status: row.status,
+    customer: row.customer || '',
+    site: row.site || '',
+    outDate: row.out_date,
+    returnDate: row.return_date,
+    serviceDue: row.service_due,
+    notes: row.notes || '',
+    log: (logs || [])
+      .filter(l => l.asset_id === row.id)
+      .map(l => ({ id: l.id, date: l.date, text: l.entry_text }))
+  }));
+
+  renderTable();
+}
+
+async function insertAssetToDB(asset) {
+  const { data, error } = await sb.from('assets').insert({
+    asset_id: asset.assetId,
+    name: asset.name,
+    type: asset.type,
+    yard: asset.yard,
+    status: asset.status,
+    customer: asset.customer,
+    site: asset.site,
+    out_date: asset.outDate || null,
+    return_date: asset.returnDate || null,
+    service_due: asset.serviceDue,
+    notes: asset.notes
+  }).select().single();
+
+  if (error) { console.error('Insert error:', error); alert('Failed to save asset.'); return null; }
+  return data;
+}
+
+async function updateAssetInDB(id, fields) {
+  const dbFields = {};
+  if ('assetId' in fields) dbFields.asset_id = fields.assetId;
+  if ('name' in fields) dbFields.name = fields.name;
+  if ('type' in fields) dbFields.type = fields.type;
+  if ('yard' in fields) dbFields.yard = fields.yard;
+  if ('status' in fields) dbFields.status = fields.status;
+  if ('customer' in fields) dbFields.customer = fields.customer;
+  if ('site' in fields) dbFields.site = fields.site;
+  if ('outDate' in fields) dbFields.out_date = fields.outDate || null;
+  if ('returnDate' in fields) dbFields.return_date = fields.returnDate || null;
+  if ('serviceDue' in fields) dbFields.service_due = fields.serviceDue;
+  if ('notes' in fields) dbFields.notes = fields.notes;
+  dbFields.updated_at = new Date().toISOString();
+
+  const { error } = await sb.from('assets').update(dbFields).eq('id', id);
+  if (error) { console.error('Update error:', error); alert('Failed to update asset.'); }
+  return !error;
+}
+
+async function deleteAssetFromDB(id) {
+  const { error } = await sb.from('assets').delete().eq('id', id);
+  if (error) { console.error('Delete error:', error); alert('Failed to delete asset.'); }
+  return !error;
+}
+
+async function addLogEntry(assetId, date, text) {
+  const { error } = await sb.from('activity_log').insert({
+    asset_id: assetId,
+    date: date,
+    entry_text: text
+  });
+  if (error) console.error('Log error:', error);
+}
+
+// ── Days Logic ─────────────────────────────────────────────────
+function daysSince(dateStr) {
+  if (!dateStr) return null;
+  return Math.floor((Date.now() - new Date(dateStr).getTime()) / 86400000);
+}
+
+function isOverdue(asset) {
+  return asset.status === 'Out' && asset.returnDate && new Date(asset.returnDate) < new Date();
+}
+
+// ── Stats ──────────────────────────────────────────────────────
+function updateStats() {
+  const total = assets.length;
+  const out = assets.filter(a => a.status === 'Out').length;
+  const inYard = assets.filter(a => a.status === 'In').length;
+  const service = assets.filter(a => a.serviceDue || a.status === 'Service' || a.status === 'Repair').length;
+  const overdue = assets.filter(a => isOverdue(a)).length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-out').textContent = out;
+  document.getElementById('stat-in').textContent = inYard;
+  document.getElementById('stat-service').textContent = service;
+  document.getElementById('stat-overdue').textContent = overdue;
+}
+
+// ── Render ─────────────────────────────────────────────────────
+function statusBadge(status) {
+  const map = {
+    'Out': '<span class="badge badge-out"><span class="badge-dot"></span>Out on Rental</span>',
+    'In': '<span class="badge badge-in"><span class="badge-dot"></span>In Yard</span>',
+    'Service': '<span class="badge badge-service"><span class="badge-dot"></span>In Service</span>',
+    'Repair': '<span class="badge badge-repair"><span class="badge-dot"></span>Repair</span>',
+  };
+  return map[status] || status;
+}
+
+function yardPill(yard) {
+  const map = { 'Nanaimo': 'yard-1', 'Port Alberni': 'yard-2', 'Cumberland': 'yard-3', 'Cranbrook': 'yard-4', 'Parksville': 'yard-5' };
+  const cls = map[yard] || 'yard-1';
+  return '<span class="yard-pill ' + cls + '">' + yard + '</span>';
+}
+
+function daysOutCell(asset) {
+  if (asset.status !== 'Out') return '<span style="color:var(--muted)">—</span>';
+  const days = daysSince(asset.outDate);
+  if (days === null) return '—';
+  const od = isOverdue(asset);
+  const cls = od ? 'days-danger' : days > 14 ? 'days-warn' : 'days-ok';
+  const label = od ? days + 'd OVERDUE' : days + 'd';
+  return '<span class="days-out ' + cls + '">' + label + '</span>';
+}
+
+function renderTable() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const fs = document.getElementById('filter-status').value;
+  const fy = document.getElementById('filter-yard').value;
+  const ft = document.getElementById('filter-type').value;
+  const fsd = document.getElementById('filter-service').checked;
+
+  let rows = assets.filter(a => {
+    if (fs && a.status !== fs) return false;
+    if (fy && a.yard !== fy) return false;
+    if (ft && a.type !== ft) return false;
+    if (fsd && !a.serviceDue && a.status !== 'Service' && a.status !== 'Repair') return false;
+    if (q) {
+      const hay = [a.name, a.assetId, a.type, a.customer, a.site, a.yard].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  rows.sort((a, b) => {
+    let av = a[sortField] || '', bv = b[sortField] || '';
+    if (sortField === 'daysOut') { av = daysSince(a.outDate) || -1; bv = daysSince(b.outDate) || -1; }
+    if (av < bv) return sortAsc ? -1 : 1;
+    if (av > bv) return sortAsc ? 1 : -1;
+    return 0;
+  });
+
+  const tbody = document.getElementById('table-body');
+  const empty = document.getElementById('empty-state');
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = rows.map(a => {
+      const esc = s => s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return '<tr>' +
+        '<td><div class="asset-name">' + esc(a.name) + '</div><div class="asset-id">' + esc(a.assetId) + '</div></td>' +
+        '<td style="color:var(--muted);font-size:12px">' + esc(a.type) + '</td>' +
+        '<td>' + statusBadge(a.status) + '</td>' +
+        '<td>' + yardPill(a.yard) + '</td>' +
+        '<td style="font-size:12px">' +
+          (a.customer ? '<div style="font-weight:500">' + esc(a.customer) + '</div>' : '') +
+          (a.site ? '<div style="color:var(--muted)">' + esc(a.site) + '</div>' : '') +
+          (!a.customer && !a.site ? '<span style="color:var(--muted)">—</span>' : '') +
+        '</td>' +
+        '<td>' + daysOutCell(a) + '</td>' +
+        '<td>' + (a.serviceDue ? '<span class="flag-service">Due</span>' : '<span style="color:var(--muted);font-size:11px">OK</span>') + '</td>' +
+        '<td><div class="actions">' +
+          '<button class="btn btn-ghost btn-sm" onclick="openDetail(\'' + a.id + '\')">View</button>' +
+          '<button class="btn btn-ghost btn-sm" onclick="editAsset(\'' + a.id + '\')">Edit</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  updateStats();
+  populateTypeFilter();
+}
+
+function populateTypeFilter() {
+  const sel = document.getElementById('filter-type');
+  const current = sel.value;
+  const types = [...new Set(assets.map(a => a.type))].sort();
+  sel.innerHTML = '<option value="">All Types</option>' +
+    types.map(t => '<option value="' + t + '"' + (t === current ? ' selected' : '') + '>' + t + '</option>').join('');
+}
+
+function sortBy(field) {
+  if (sortField === field) sortAsc = !sortAsc;
+  else { sortField = field; sortAsc = true; }
+  renderTable();
+}
+
+// ── Add / Edit ─────────────────────────────────────────────────
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Add Rental Asset';
+  ['f-name','f-id','f-type','f-customer','f-site','f-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-yard').value = 'Nanaimo';
+  document.getElementById('f-status').value = 'In';
+  document.getElementById('f-service-due').value = 'no';
+  document.getElementById('f-out-date').value = '';
+  document.getElementById('f-return-date').value = '';
+  toggleRentalFields();
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function editAsset(id) {
+  const a = assets.find(x => x.id === id);
+  if (!a) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Edit Asset';
+  document.getElementById('f-name').value = a.name;
+  document.getElementById('f-id').value = a.assetId;
+  document.getElementById('f-type').value = a.type;
+  document.getElementById('f-yard').value = a.yard;
+  document.getElementById('f-status').value = a.status;
+  document.getElementById('f-customer').value = a.customer || '';
+  document.getElementById('f-site').value = a.site || '';
+  document.getElementById('f-out-date').value = a.outDate || '';
+  document.getElementById('f-return-date').value = a.returnDate || '';
+  document.getElementById('f-service-due').value = a.serviceDue ? 'yes' : 'no';
+  document.getElementById('f-notes').value = a.notes || '';
+  toggleRentalFields();
+  document.getElementById('detail-overlay').classList.remove('open');
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function toggleRentalFields() {
+  const isOut = document.getElementById('f-status').value === 'Out';
+  ['rental-date-group','rental-customer-group','rental-site-group','rental-return-group'].forEach(id => {
+    document.getElementById(id).style.display = isOut ? '' : 'none';
+  });
+}
+
+async function saveAsset() {
+  const name = document.getElementById('f-name').value.trim();
+  const assetId = document.getElementById('f-id').value.trim();
+  if (!name || !assetId) { alert('Asset name and ID are required.'); return; }
+
+  const status = document.getElementById('f-status').value;
+  const today = new Date().toISOString().split('T')[0];
+
+  const fields = {
+    name,
+    assetId,
+    type: document.getElementById('f-type').value.trim() || 'Other',
+    yard: document.getElementById('f-yard').value,
+    status,
+    customer: document.getElementById('f-customer').value.trim(),
+    site: document.getElementById('f-site').value.trim(),
+    outDate: document.getElementById('f-out-date').value || null,
+    returnDate: document.getElementById('f-return-date').value || null,
+    serviceDue: document.getElementById('f-service-due').value === 'yes',
+    notes: document.getElementById('f-notes').value.trim()
+  };
+
+  if (editingId) {
+    const a = assets.find(x => x.id === editingId);
+    const prevStatus = a.status;
+    const ok = await updateAssetInDB(editingId, fields);
+    if (!ok) return;
+    if (prevStatus !== status) {
+      await addLogEntry(editingId, today, 'Status changed from ' + prevStatus + ' to ' + status + '.');
+    }
+  } else {
+    const row = await insertAssetToDB(fields);
+    if (!row) return;
+    await addLogEntry(row.id, today, 'Asset added. Status: ' + status + '.');
+  }
+
+  closeModals();
+  await loadAssets();
+}
+
+// ── Detail ─────────────────────────────────────────────────────
+function openDetail(id) {
+  const a = assets.find(x => x.id === id);
+  if (!a) return;
+  currentDetail = id;
+
+  document.getElementById('dp-id').textContent = a.assetId;
+  document.getElementById('dp-name').textContent = a.name;
+  document.getElementById('dp-notes').textContent = a.notes || 'No notes.';
+
+  document.getElementById('dp-badges').innerHTML =
+    statusBadge(a.status) + ' ' + yardPill(a.yard) +
+    (a.serviceDue ? ' <span class="badge badge-repair"><span class="badge-dot"></span>Service Due</span>' : '') +
+    (isOverdue(a) ? ' <span class="badge badge-out"><span class="badge-dot"></span>OVERDUE</span>' : '');
+
+  const details = [
+    ['Type', a.type],
+    ['Home Yard', a.yard],
+    ['Customer', a.customer || '—'],
+    ['Job Site', a.site || '—'],
+    ['Date Sent Out', a.outDate ? fmtDate(a.outDate) : '—'],
+    ['Expected Return', a.returnDate ? fmtDate(a.returnDate) : '—'],
+    ['Days Out', a.status === 'Out' && a.outDate ? daysSince(a.outDate) + ' days' : '—'],
+    ['Service Flag', a.serviceDue ? 'Needs attention' : 'None'],
+  ];
+  document.getElementById('dp-details').innerHTML = details.map(function(d) {
+    return '<div class="detail-row"><span class="lbl">' + d[0] + '</span><span class="val">' + d[1] + '</span></div>';
+  }).join('');
+
+  const log = [...(a.log || [])].reverse();
+  document.getElementById('dp-log').innerHTML = log.length
+    ? log.map(e => '<div class="log-entry"><div class="log-date">' + fmtDate(e.date) + '</div><div class="log-text">' + e.text + '</div></div>').join('')
+    : '<span style="color:var(--muted);font-size:12px">No log entries.</span>';
+
+  document.getElementById('detail-overlay').classList.add('open');
+}
+
+function fmtDate(str) {
+  if (!str) return '—';
+  const d = new Date(str + 'T12:00:00');
+  return d.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+// ── Quick Actions ──────────────────────────────────────────────
+async function quickReturn(id) {
+  const a = assets.find(x => x.id === id);
+  if (!a) return;
+  const today = new Date().toISOString().split('T')[0];
+  await updateAssetInDB(id, { status: 'In', customer: '', site: '', outDate: null, returnDate: null });
+  await addLogEntry(id, today, 'Marked as returned to yard.');
+  closeModals();
+  await loadAssets();
+}
+
+async function quickService(id) {
+  const a = assets.find(x => x.id === id);
+  if (!a) return;
+  const today = new Date().toISOString().split('T')[0];
+  await updateAssetInDB(id, { serviceDue: true });
+  await addLogEntry(id, today, 'Service flag raised.');
+  closeModals();
+  await loadAssets();
+}
+
+async function deleteAsset(id) {
+  if (!confirm('Delete this asset? This cannot be undone.')) return;
+  await deleteAssetFromDB(id);
+  closeModals();
+  await loadAssets();
+}
+
+// ── Export CSV ──────────────────────────────────────────────────
+function exportCSV() {
+  const headers = ['Asset ID','Name','Type','Yard','Status','Customer','Job Site','Date Out','Expected Return','Days Out','Service Due','Notes'];
+  const rows = assets.map(a => [
+    a.assetId, a.name, a.type, a.yard, a.status, a.customer || '', a.site || '',
+    a.outDate || '', a.returnDate || '',
+    a.status === 'Out' && a.outDate ? daysSince(a.outDate) : '',
+    a.serviceDue ? 'YES' : 'no',
+    (a.notes || '').replace(/,/g, '')
+  ]);
+  const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+  const el = document.createElement('a');
+  el.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  el.download = 'rental-fleet-' + new Date().toISOString().split('T')[0] + '.csv';
+  el.click();
+}
+
+// ── Modal Close ────────────────────────────────────────────────
+function closeModals() {
+  document.getElementById('add-modal').classList.remove('open');
+  document.getElementById('detail-overlay').classList.remove('open');
+}
+
+document.getElementById('add-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModals();
+});
+
+// ── Init ───────────────────────────────────────────────────────
+if (sessionStorage.getItem('spr_auth') === '1') {
+  showApp();
+} else {
+  document.getElementById('login-screen').style.display = 'flex';
+}
+</script>
+</body>
+</html>
